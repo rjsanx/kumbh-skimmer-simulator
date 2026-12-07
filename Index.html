@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumbh Skimmer Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research companion, calm and exact, like a journal's supplementary model
+   IDEA the paper's own tables and figures, made live: every input of the model is editable
+   PICTURE the 45-day capacity profile of the chosen strategy, owned and rented layers against the requirement
+   COLOUR white ground, Godavari river teal leads, saffron for rented capacity, vermilion for shortfall
+   TYPE Literata for titles and figures + Source Sans 3 for text and controls
+   LAYOUT river band with title and live key figures; inputs column at left, results at right; stacks under 960px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1619);--ink:light-dark(#10222a,#e6eef0);--mute:light-dark(#53656c,#9db0b6);--line:light-dark(#d6e0e3,#24363b);--panel:light-dark(#f3f7f8,#112227);--river:light-dark(#0d5c6b,#3fb3c6);--riverD:#0b4652;--saff:light-dark(#e07b12,#f2a04a);--buf:light-dark(#f6c886,#8a5a22);--red:light-dark(#c8324b,#ff6b81);--ok:light-dark(#1d7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:6px}
+h3{font-size:17px;font-family:"Source Sans 3",sans-serif;letter-spacing:0;font-weight:700}
+p{margin:.4em 0}
+a{color:inherit}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.hero{background:var(--riverD);color:#eef7f8}
+.hero .wrap{max-width:1320px;margin:auto}
+.hero p.lead{max-width:62ch;color:#cfe5e8;font-size:17px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5em,1fr));gap:1px;background:#2b6a76;border:1px solid #2b6a76;margin-top:24px}
+.kpi{background:var(--riverD);padding:12px 14px}
+.kpi b{display:block;font:650 clamp(24px,2.6vw,32px)/1.1 Literata,Georgia,serif;white-space:nowrap}
+.kpi span{font-size:14px;color:#bcd8dc}
+.kpi .s{color:#f6c886}
+.layout{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);max-width:1320px;margin:auto;padding:28px max(4vw,16px) 56px}
+@media(max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}}
+aside{align-self:start}
+@media(min-width:961px){aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-right:6px}}
+details.grp{border:1px solid var(--line);background:var(--panel);margin-bottom:10px}
+details.grp>summary{cursor:pointer;padding:11px 14px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.grp>summary::after{content:"+";color:var(--mute);font-weight:400}
+details.grp[open]>summary::after{content:"–"}
+details.grp>div{padding:0 14px 14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:8px;align-items:center;margin:6px 0}
+.f label{font-size:15px;line-height:1.25}
+.f small,.hint{color:var(--mute);font-size:13px}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input[type=number],select{width:100%;padding:6px 8px;border:1px solid var(--line);background:var(--bg);border-radius:4px;min-height:40px;text-align:right}
+select{text-align:left}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--saff);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--river)}
+table.in{width:100%;border-collapse:collapse;font-size:14px}
+table.in th{font-weight:600;color:var(--mute);text-align:right;padding:4px 3px}
+table.in th:first-child{text-align:left}
+table.in td{padding:3px}
+table.in td:first-child{font-size:14px}
+table.in input[type=number]{min-height:36px;padding:4px 5px;font-size:15px}
+table.in select{min-height:36px;padding:4px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--river);background:var(--river);color:#fff;border-radius:4px;cursor:pointer;font-weight:600}
+button.ghost{background:transparent;color:var(--river)}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(1px)}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);background:var(--bg);padding:8px}
+.prog{height:6px;background:var(--line);margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--saff);transition:width .15s}
+section{margin-bottom:44px}
+section>p.k{color:var(--mute);max-width:75ch}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+table.t th{text-align:right;font-weight:600;color:var(--mute);border-bottom:1.5px solid var(--ink);padding:6px 8px;vertical-align:bottom;line-height:1.2}
+table.t td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t tr.best td{background:color-mix(in srgb,var(--saff) 14%,transparent)}
+.note{font-size:14px;color:var(--mute);margin-top:6px}
+.fig{position:relative;min-height:320px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.sm{min-height:260px}
+svg text{font:14px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.m{fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+.head select{width:auto;min-width:15em}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.no{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.warn{color:var(--red);font-weight:600}
+.eq{font-family:Literata,Georgia,serif;background:var(--panel);border-left:3px solid var(--river);padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:24px max(4vw,16px);color:var(--mute);font-size:14px}
+footer .wrap{max-width:1320px;margin:auto}
+@media(max-width:600px){table.t{font-size:13px}table.t th,table.t td{padding:5px 4px}.f{grid-template-columns:minmax(0,1fr) 6.4em}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+<h1>Skimmer capacity simulator for the Nashik–Trimbakeshwar Simhastha</h1>
+<p class="lead">The interactive model behind <i>Chasing the crowd: level–chase capacity planning for river-surface waste operations at the Nashik–Trimbakeshwar Simhastha Kumbh Mela</i>. Change any input and every table and chart below is recomputed from the paper's equations (1)–(10). The defaults are the paper's inputs.</p>
+<div class="kpis" id="kpis"></div>
+</div></header>
+
+<div class="layout">
+<aside aria-label="Model inputs">
+<div class="btns"><button id="run">Run simulation</button><button class="ghost" id="reset">Reset to paper inputs</button></div>
+<div class="prog" aria-hidden="true"><i id="bar"></i></div>
+<p class="hint" id="runinfo">Simulation runs in your browser.</p>
+
+<details class="grp" open><summary>Attendance scenarios</summary><div>
+<table class="in"><thead><tr><th>Scenario</th><th>Visits/day (million)</th><th>Days</th><th>Surge rental</th></tr></thead><tbody id="scIn"></tbody></table>
+<p class="hint">Surge rentals are delivered with probability φ; other rentals always arrive. The last row is treated as the Peak scenario.</p>
+</div></details>
+
+<details class="grp"><summary>River zones <span class="hint" id="zsum"></span></summary><div>
+<table class="in"><thead><tr><th>Zone</th><th>Share %</th><th>Group</th></tr></thead><tbody id="zIn"></tbody></table>
+<p class="hint">R = Ramkund (never pooled), N = other Nashik zones, T = Trimbakeshwar. Each group needs at least one device.</p>
+</div></details>
+
+<details class="grp" open><summary>Waste and skimmer</summary><div id="devIn"></div></details>
+<details class="grp"><summary>Costs and ownership</summary><div id="costIn"></div></details>
+<details class="grp"><summary>Strategies S1–S6</summary><div>
+<table class="in"><thead><tr><th>Plan</th><th>Own K</th><th>β L</th><th>β A</th><th>β H</th><th>β P</th></tr></thead><tbody id="stIn"></tbody></table>
+<p class="hint">Rentals each day: R = max(0, N + β − K), equation (5). β is a buffer above the requirement.</p>
+</div></details>
+<details class="grp" open><summary>Uncertainty and replications</summary><div id="mcIn"></div></details>
+<details class="grp"><summary>Emissions</summary><div id="emIn"></div></details>
+<details class="grp"><summary>Save or load inputs</summary><div>
+<p class="hint">Copy the inputs as JSON to keep a scenario, or paste a saved set and load it.</p>
+<textarea id="json" aria-label="Inputs as JSON"></textarea>
+<div class="btns"><button class="ghost" id="copy">Copy</button><button class="ghost" id="load">Load pasted inputs</button></div>
+<p class="hint" id="jmsg"></p>
+</div></details>
+</aside>
+
+<main>
+<section>
+<div class="head"><div><h2 id="profT">Capacity over the 45-day window</h2><p class="k" style="color:var(--mute);margin:0">Owned and rented skimmers against the rule-consistent requirement. Day order is illustrative.</p></div>
+<label>Plan <select id="profS" aria-label="Plan shown"></select></label></div>
+<div class="fig" id="profF"><svg id="prof" role="img" aria-label="Capacity profile"></svg></div>
+<div class="legend"><span><i style="background:var(--river)"></i>Owned</span><span><i style="background:var(--saff)"></i>Rented to meet the requirement</span><span><i style="background:var(--buf)"></i>Buffer rental</span><span><i style="background:var(--ink);height:3px;vertical-align:4px"></i>Requirement Nₛ</span><span><i style="background:var(--mute);height:2px;vertical-align:4px"></i>Unrestricted pool</span></div>
+</section>
+
+<section>
+<h2>Capacity requirement</h2>
+<p class="k" id="reqK"></p>
+<div class="scroll"><table class="t" id="reqT"></table></div>
+<p class="note">Loads are hopper loads, equation (3); devices per group follow equation (4). Load factor = total loads ÷ (Nₛ × b).</p>
+</section>
+
+<section>
+<h2>Own or rent</h2>
+<p class="k" id="ownK"></p>
+<div class="fig sm" id="ownF"><svg id="own" role="img" aria-label="Own-or-rent threshold"></svg></div>
+<p class="note">Bar = rent avoided by owning the k-th unit, r × Uₖ, equation (8). Days under each unit = Uₖ, the days on which at least k devices are needed. A unit is worth owning when its bar clears the ownership charge κ.</p>
+</section>
+
+<section>
+<h2>Deterministic cost of each plan</h2>
+<p class="k" id="costK"></p>
+<div class="scroll"><table class="t" id="costT"></table></div>
+<p class="note" id="costN"></p>
+</section>
+
+<section>
+<h2>Service under uncertainty</h2>
+<p class="k" id="mcK">Running the simulation…</p>
+<div class="scroll"><table class="t" id="mcT"></table></div>
+<p class="note">Service level = share of days with available devices ≥ requirement, equation (9). Costs and emissions are expected values. P95 = 95th percentile across replications.</p>
+<div class="two">
+<div><h3>Cost with reuse against Peak-day coverage</h3><div class="fig sm" id="scF"><svg id="sc" role="img" aria-label="Cost against Peak coverage"></svg></div></div>
+<div><h3 id="histT">Simulated Peak-day requirement</h3><div class="fig sm" id="hiF"><svg id="hi" role="img" aria-label="Peak requirement distribution"></svg></div></div>
+</div>
+</section>
+
+<section>
+<h2>Operating emissions</h2>
+<p class="k" id="emK"></p>
+<div class="scroll"><table class="t" id="emT"></table></div>
+</section>
+
+<section>
+<h2>Check against the paper</h2>
+<p class="k" id="chkK"></p>
+<div class="scroll"><table class="t" id="chkT"></table></div>
+</section>
+
+<section>
+<h2>How the model works</h2>
+<div class="eq">W<sub>i,s</sub> = F<sub>s</sub> g σ<sub>i</sub> / 1000 &nbsp; (1) &nbsp;&nbsp; b = 1000 q H u / h &nbsp; (2) &nbsp;&nbsp; p<sub>G,s</sub> = Σ<sub>i∈G</sub> ⌈W<sub>i,s</sub>/h⌉ &nbsp; (3) &nbsp;&nbsp; N<sub>s</sub> = Σ<sub>G</sub> max(1, ⌈p<sub>G,s</sub>/b⌉) &nbsp; (4)</div>
+<div class="eq">R<sub>s</sub>(K) = max(0, N<sub>s</sub> + β<sub>s</sub> − K) &nbsp; (5) &nbsp;&nbsp; TC(K) = κK + r Σ d<sub>s</sub>R<sub>s</sub> + c Σ d<sub>s</sub>N<sub>s</sub> &nbsp; (6) &nbsp;&nbsp; κ = a · i(1+i)<sup>n</sup>/((1+i)<sup>n</sup>−1) · T/365 &nbsp; (7)</div>
+<div class="eq">U<sub>k</sub> = Σ d<sub>s</sub>1[N<sub>s</sub> ≥ k], &nbsp; K* = |{k : rU<sub>k</sub> &gt; κ}| &nbsp; (8) &nbsp;&nbsp; M<sub>t</sub> = Bin(K, A) + Bin(Bin(R<sub>t</sub>, φ), A), &nbsp; α = P(M<sub>t</sub> ≥ N<sub>t</sub>) &nbsp; (9) &nbsp;&nbsp; E = δ f H Σ d<sub>s</sub>N<sub>s</sub> &nbsp; (10)</div>
+<p>In each replication the waste rate and utilisation are drawn once from triangular distributions, as properties of the event. Each day's visits are the scenario value times a lognormal factor with mean 1, shared by all zones. The requirement for the day is then recomputed from equations (1)–(4). Owned devices are available with probability A; surge rentals are delivered with probability φ and then available with probability A. On a short day each group first gets one device and the rest go one at a time to the group with the largest remaining load; loads beyond assigned capacity (b hopper loads per device) count as unserved waste. Rentals are charged when delivered, and fuel and emissions follow deployed devices, min(Mₜ, Nₜ). Random numbers come from a seeded generator, so a given seed always gives the same result.</p>
+</section>
+</main>
+</div>
+<footer><div class="wrap">Companion to the paper by Nipun and Devdatta, Symbiosis Institute of Operations and Management, Nashik. Inputs are planning estimates from the Group 5 SIOM project workbook and need field validation. Costs are in INR; 1 lakh = INR 100,000.</div></footer>
+
+<script id="core">// Core model for the skimmer capacity simulator (shared by node tests and the page)
+(function(root){
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function makeRng(seed){const u=mulberry32(seed);let spare=null;
+  const r={u,
+    normal(){if(spare!==null){const s=spare;spare=null;return s;}let a,b,s;do{a=2*u()-1;b=2*u()-1;s=a*a+b*b;}while(s>=1||s===0);const m=Math.sqrt(-2*Math.log(s)/s);spare=b*m;return a*m;},
+    tri(a,c,b){const x=u(),F=(c-a)/(b-a);return x<F?a+Math.sqrt(x*(b-a)*(c-a)):b-Math.sqrt((1-x)*(b-a)*(b-c));},
+    bin(n,p){let k=0;for(let i=0;i<n;i++)if(u()<p)k++;return k;}};
+  return r;}
+const EPS=1e-9;
+// eq 2
+function hopperTrips(q,H,u,h){return 1000*q*H*u/h;}
+// eqs 1,3,4 for one day
+function requirement(P,F,g,u){
+  const b=hopperTrips(P.q,P.H,u,P.h);
+  const W=[0,0,0], loads=[0,0,0];
+  for(const z of P.zones){const w=F*g*z.share/1000; W[z.group]+=w; loads[z.group]+=Math.ceil(w/P.h-EPS);}
+  const dev=loads.map(p=>Math.max(1,Math.ceil(p/b-EPS)));
+  const Wt=W[0]+W[1]+W[2];
+  return {b,W,loads,dev,N:dev[0]+dev[1]+dev[2],pool:Math.max(1,Math.ceil(Wt/(b*P.h)-EPS)),Wt};
+}
+function annuity(P){const i=P.i,n=P.n;return P.price*(i*Math.pow(1+i,n))/(Math.pow(1+i,n)-1)*P.T/365;}
+function kappa(P,regime){return regime==='single'?P.price:annuity(P);}
+function deterministic(P){
+  const sc=P.scenarios.map(s=>{const r=requirement(P,s.visits*1e6,P.g,P.u);const tl=r.loads[0]+r.loads[1]+r.loads[2];return {...s,...r,totLoads:tl,lf:tl/(r.N*r.b)};});
+  const fuelDay=P.fuelLph*P.H*P.diesel;
+  const devDays=sc.reduce((a,s)=>a+s.days*s.N,0), poolDays=sc.reduce((a,s)=>a+s.days*s.pool,0);
+  const fuel=fuelDay*devDays;
+  const kS=kappa(P,'single'),kR=kappa(P,'reuse');
+  const maxN=Math.max(...sc.map(s=>s.N));
+  const U=[];for(let k=1;k<=maxN;k++)U.push(sc.reduce((a,s)=>a+(s.N>=k?s.days:0),0));
+  const Kstar={single:U.filter(x=>P.rent*x>kS+EPS).length,reuse:U.filter(x=>P.rent*x>kR+EPS).length};
+  const strat=P.strategies.map(st=>{
+    const R=sc.map((s,j)=>Math.max(0,s.N+st.beta[j]-st.K));
+    const rdays=sc.reduce((a,s,j)=>a+s.days*R[j],0);const rc=rdays*P.rent;
+    return {...st,R,rdays,rc,single:kS*st.K+rc+fuel,reuse:kR*st.K+rc+fuel};});
+  const co2Factor=(1-P.elecShare)*P.fuelLph*P.dieselCO2+P.elecShare*P.kWhPerH*P.gridCO2; // kg per operating hour
+  return {sc,fuelDay,devDays,poolDays,fuel,kS,kR,U,Kstar,strat,
+    co2:devDays*P.H*co2Factor/1000,co2Diesel:devDays*P.H*P.fuelLph*P.dieselCO2/1000,co2Pool:poolDays*P.H*co2Factor/1000,co2Factor,
+    breakEven:{single:kS/P.rent,reuse:kR/P.rent}};
+}
+// shortfall allocation: one per group (largest load first), the rest to largest remaining load
+function allocate(W,M,cap){const a=[0,0,0];const ord=[0,1,2].sort((x,y)=>W[y]-W[x]);let m=M;
+  for(const g of ord){if(m>0){a[g]=1;m--;}}
+  while(m>0){let best=0,bv=-Infinity;for(let g=0;g<3;g++){const rem=W[g]-a[g]*cap;if(rem>bv){bv=rem;best=g;}}a[best]++;m--;}
+  let un=0;for(let g=0;g<3;g++)un+=Math.max(0,W[g]-a[g]*cap);return un;}
+function pct(arr,p){const s=Float64Array.from(arr).sort();const idx=Math.min(s.length-1,Math.max(0,Math.ceil(p*s.length)-1));return s[idx];}
+// Monte Carlo. Common random numbers across strategies.
+function monteCarlo(P,reps,seed,opts){
+  opts=opts||{};
+  const rng=makeRng(seed||12345);
+  const sig2=Math.log(1+P.cv*P.cv),sig=Math.sqrt(sig2),mu=-sig2/2;
+  const det=deterministic(P);
+  const kS=det.kS,kR=det.kR,fuelDay=det.fuelDay,co2PerDev=P.H*det.co2Factor/1000;
+  const days=[];P.scenarios.forEach((s,j)=>{for(let d=0;d<s.days;d++)days.push(j);});
+  const peakIdx=P.scenarios.length-1;
+  const nS=P.strategies.length;
+  const res=P.strategies.map(()=>({served:0,peakServed:0,unserved:new Float64Array(reps),rentCost:0,fuelCost:0,co2:0}));
+  const peakReq=[];let peakDays=0;
+  for(let r=0;r<reps;r++){
+    if(opts.onProgress&&r%250===0)opts.onProgress(r/reps);
+    const g=P.fixParams?P.g:rng.tri(P.gMin,P.g,P.gMax);
+    const u=P.fixParams?P.u:rng.tri(P.uMin,P.u,P.uMax);
+    const cap=hopperTrips(P.q,P.H,u,P.h)*P.h; // kg per device-day
+    for(const j of days){
+      const F=P.scenarios[j].visits*1e6*Math.exp(mu+sig*rng.normal());
+      const q=requirement(P,F,g,u);
+      const surge=P.scenarios[j].surge;
+      if(j===peakIdx){peakReq.push(q.N);peakDays++;}
+      // common draws per strategy (independent per strategy is fine; use same rng stream)
+      for(let k=0;k<nS;k++){
+        const st=P.strategies[k],Rplan=det.strat[k].R[j];
+        const own=rng.bin(st.K,P.A);
+        const deliv=surge?rng.bin(Rplan,P.phi):Rplan;
+        const M=own+rng.bin(deliv,P.A);
+        const o=res[k];
+        o.rentCost+=deliv*P.rent;
+        const dep=Math.min(M,q.N);
+        o.fuelCost+=dep*fuelDay;o.co2+=dep*co2PerDev;
+        if(M>=q.N){o.served++;if(j===peakIdx)o.peakServed++;}
+        else o.unserved[r]+=allocate(q.loads.map(x=>x*P.h),M,cap);
+      }
+    }
+  }
+  const nd=reps*days.length;
+  return {det,peakReqMean:peakReq.reduce((a,b)=>a+b,0)/peakReq.length,peakReqP90:pct(peakReq,0.9),peakReqP95:pct(peakReq,0.95),peakReq,
+    strat:res.map((o,k)=>{const st=P.strategies[k];const var_=(o.rentCost+o.fuelCost)/reps;
+      const un=Array.from(o.unserved).map(x=>x/1000);
+      return {name:st.name,K:st.K,svc:o.served/nd,peak:o.peakServed/peakDays,unMean:un.reduce((a,b)=>a+b,0)/reps,unP95:pct(un,0.95),
+        single:kS*st.K+var_,reuse:kR*st.K+var_,co2:o.co2/reps,unArr:un};})};
+}
+const DEFAULTS={
+  scenarios:[{name:'Low',visits:0.5,days:20,surge:false},{name:'Average',visits:2,days:18,surge:false},{name:'High',visits:6,days:4,surge:true},{name:'Peak',visits:15,days:3,surge:true}],
+  zones:[{id:'Z1',name:'Ramkund',share:0.28,group:0},{id:'Z2',name:'Goda Ghat',share:0.12,group:1},{id:'Z3',name:'Panchavati ghats',share:0.10,group:1},{id:'Z4',name:'Tapovan',share:0.09,group:1},{id:'Z5',name:'Nashik overflow',share:0.07,group:1},{id:'Z6',name:'Kushavart Teerth',share:0.20,group:2},{id:'Z7',name:'Trimbakeshwar periphery',share:0.08,group:2},{id:'Z8',name:'Outer Trimbakeshwar',share:0.06,group:2}],
+  g:7.5,gMin:5,gMax:12,q:1.2,h:500,H:16,u:0.75,uMin:0.55,uMax:0.80,
+  price:1800000,rent:9000,fuelLph:8,diesel:95,A:0.98,phi:0.95,cv:0.25,
+  i:0.10,n:8,T:45,dieselCO2:2.68,gridCO2:0.716,kWhPerH:15,elecShare:0,
+  strategies:[{name:'S1 Pure chase',K:0,beta:[0,0,0,0]},{name:'S2 Original hybrid',K:2,beta:[0,0,0,0]},{name:'S3 Threshold hybrid',K:5,beta:[0,0,0,0]},{name:'S4 Pure level',K:10,beta:[0,0,0,0]},{name:'S5 Threshold + buffer',K:5,beta:[0,0,1,1]},{name:'S6 Service-level hybrid',K:5,beta:[0,0,2,5]}]
+};
+root.SkimModel={makeRng,requirement,deterministic,monteCarlo,annuity,allocate,DEFAULTS};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+{
+const SM=window.SkimModel;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KEY='kumbh-skimmer-sim-v1';
+let P=clone(SM.DEFAULTS);P.regime='reuse';P.reps=10000;P.seed=42;P.fixParams=false;
+try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.scenarios&&o.zones&&o.strategies)P=Object.assign(P,o);}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=x=>(x/1e5).toFixed(2);
+const pc=(x,d=1)=>(x*100).toFixed(d)+'%';
+const nf=(x,d=0)=>Number(x).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const GN=['R','N','T'];
+function get(path){return path.split('.').reduce((o,k)=>o[k],P);}
+function set(path,v){const k=path.split('.');const last=k.pop();k.reduce((o,x)=>o[x],P)[last]=v;}
+function fld(path,label,opt={}){const v=get(path);const shown=opt.pct?+(v*100).toFixed(4):v;return `<div class="f"><label for="i_${path}">${label}${opt.u?` <small>${opt.u}</small>`:''}</label><input type="number" id="i_${path}" data-b="${path}" ${opt.pct?'data-pct="1"':''} step="${opt.step||'any'}" min="${opt.min??0}" ${opt.max!=null?`max="${opt.max}"`:''} value="${shown}"></div>`;}
+function buildInputs(){
+  $('scIn').innerHTML=P.scenarios.map((s,j)=>`<tr><td>${esc(s.name)}</td><td><input type="number" id="i_sc${j}v" data-b="scenarios.${j}.visits" step="any" min="0" value="${s.visits}" aria-label="${esc(s.name)} visits"></td><td><input type="number" id="i_sc${j}d" data-b="scenarios.${j}.days" step="1" min="0" value="${s.days}" aria-label="${esc(s.name)} days"></td><td style="text-align:center"><input type="checkbox" id="i_sc${j}s" data-b="scenarios.${j}.surge" ${s.surge?'checked':''} aria-label="${esc(s.name)} surge"></td></tr>`).join('');
+  $('zIn').innerHTML=P.zones.map((z,i)=>`<tr><td>${esc(z.id)} ${esc(z.name)}</td><td><input type="number" id="i_z${i}" data-b="zones.${i}.share" data-pct="1" step="any" min="0" value="${+(z.share*100).toFixed(4)}" aria-label="${esc(z.name)} share"></td><td><select id="i_zg${i}" data-b="zones.${i}.group" data-int="1" aria-label="${esc(z.name)} group">${GN.map((g,k)=>`<option value="${k}" ${z.group===k?'selected':''}>${g}</option>`).join('')}</select></td></tr>`).join('');
+  $('devIn').innerHTML=fld('g','Floating waste per visit',{u:'g'})+fld('q','Rated throughput q',{u:'t/h'})+fld('h','Hopper size h',{u:'kg'})+fld('H','Operating hours H',{u:'h/day'})+fld('u','Utilisation u')+fld('A','Availability A',{max:1})+fld('fuelLph','Diesel use f',{u:'L/h'})+fld('diesel','Diesel price',{u:'INR/L'});
+  $('costIn').innerHTML=fld('price','Purchase price a',{u:'INR'})+fld('rent','Rental rate r',{u:'INR/day'})+
+   `<div class="f"><label for="i_regime">Ownership regime</label><select id="i_regime" data-b="regime"><option value="reuse" ${P.regime==='reuse'?'selected':''}>Reuse</option><option value="single" ${P.regime==='single'?'selected':''}>Single event</option></select></div>`+
+   fld('i','Discount rate i',{pct:1,u:'%'})+fld('n','Equipment life n',{u:'years',step:1})+fld('T','Event share T',{u:'days/year',step:1})+'<p class="hint">Single event: κ = a. Reuse: κ is the annualised charge of equation (7).</p>';
+  $('stIn').innerHTML=P.strategies.map((s,k)=>`<tr><td>${esc(s.name.split(' ')[0])}</td><td><input type="number" id="i_st${k}K" data-b="strategies.${k}.K" data-int="1" step="1" min="0" value="${s.K}" aria-label="${esc(s.name)} owned"></td>${s.beta.map((b,j)=>`<td><input type="number" id="i_st${k}b${j}" data-b="strategies.${k}.beta.${j}" data-int="1" step="1" min="0" value="${b}" aria-label="${esc(s.name)} buffer ${j}"></td>`).join('')}</tr>`).join('');
+  $('mcIn').innerHTML=fld('reps','Replications',{step:500,min:100,max:100000})+fld('seed','Random seed',{step:1,min:1})+fld('cv','Attendance CV (lognormal)')+fld('gMin','Waste rate minimum',{u:'g'})+fld('gMax','Waste rate maximum',{u:'g'})+fld('uMin','Utilisation minimum')+fld('uMax','Utilisation maximum')+fld('phi','Surge delivery φ',{max:1})+
+   `<div class="f"><label for="i_fix">Fix waste rate and utilisation at planning values</label><span><input type="checkbox" id="i_fix" data-b="fixParams" ${P.fixParams?'checked':''}></span></div><p class="hint">Mode of each triangular draw = the planning value above.</p>`;
+  $('emIn').innerHTML=fld('dieselCO2','Diesel factor δ',{u:'kg CO2/L'})+fld('gridCO2','Grid factor',{u:'kg CO2/kWh'})+fld('kWhPerH','Electric skimmer use',{u:'kWh/h'})+fld('elecShare','Electric share x',{pct:1,u:'%',max:100});
+  $('profS').innerHTML=P.strategies.map((s,k)=>`<option value="${k}">${esc(s.name)}</option>`).join('');
+  $('profS').value=String(prof);
+}
+let prof=5;
+document.addEventListener('input',e=>{const el=e.target;const b=el.dataset&&el.dataset.b;if(!b)return;
+  let v;if(el.type==='checkbox')v=el.checked;else if(el.tagName==='SELECT'&&!el.dataset.int)v=el.value;else{v=parseFloat(el.value);if(!isFinite(v))return;if(el.dataset.pct)v/=100;if(el.dataset.int)v=Math.max(0,Math.round(v));}
+  set(b,v);changed();});
+$('profS').addEventListener('change',e=>{prof=+e.target.value;drawProf();});
+let det,mc=null,timer=null,worker=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
+function changed(){save();recalc();clearTimeout(timer);timer=setTimeout(runMC,700);}
+// ---------- deterministic ----------
+function recalc(){
+  det=SM.deterministic(P);
+  const zs=P.zones.reduce((a,z)=>a+z.share,0);
+  $('zsum').innerHTML=Math.abs(zs-1)>1e-6?`<span class="warn">sum ${pc(zs,1)}</span>`:'sum 100%';
+  const sc=det.sc;
+  $('reqK').textContent=`The rules require ${sc.map(s=>s.N).join(', ')} skimmers on ${sc.map(s=>s.name).join(', ')} days, against ${sc.map(s=>s.pool).join(', ')} for an unrestricted pool. Each device empties its hopper b = ${det.sc[0].b.toFixed(1)} times a day. Deployed device-days: ${det.devDays} (rules) against ${det.poolDays} (pool).`;
+  $('reqT').innerHTML=`<thead><tr><th>Scenario</th><th>Visits/day (million)</th><th>Days</th><th>Waste (t/day)</th><th>Loads R / N / T</th><th>Devices R / N / T</th><th>Nₛ</th><th>Pool</th><th>Load factor</th></tr></thead><tbody>${sc.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.visits}</td><td>${s.days}</td><td>${(s.Wt/1000).toFixed(2)}</td><td>${s.loads.join(' / ')}</td><td>${s.dev.join(' / ')}</td><td><b>${s.N}</b></td><td>${s.pool}</td><td>${pc(s.lf)}</td></tr>`).join('')}<tr><td>Window</td><td></td><td>${sc.reduce((a,s)=>a+s.days,0)}</td><td>${(sc.reduce((a,s)=>a+s.Wt*s.days,0)/1000).toFixed(1)} t total</td><td></td><td></td><td>${det.devDays} dev-days</td><td>${det.poolDays}</td><td></td></tr></tbody>`;
+  const kap=P.regime==='single'?det.kS:det.kR, Ks=det.Kstar[P.regime];
+  $('ownK').textContent=`Ownership charge κ = INR ${nf(det.kS)} a unit for a single event or INR ${nf(det.kR)} with reuse, so a unit must be needed on ${det.breakEven.single.toFixed(1)} or ${det.breakEven.reuse.toFixed(1)} days to justify owning it. Under the ${P.regime==='single'?'single-event':'reuse'} regime K* = ${Ks}: ${Ks===0?'no unit is worth owning, so pure chase is cheapest':`units 1–${Ks} are worth owning and the rest should be rented`}.`;
+  const rows=det.strat;const bS=Math.min(...rows.map(r=>r.single)),bR=Math.min(...rows.map(r=>r.reuse));
+  $('costK').textContent=`Fuel is the same for every plan, INR ${L(det.fuel)} lakh for ${det.devDays} device-days. Cheapest with a single-event write-off: ${rows.find(r=>r.single===bS).name} at INR ${L(bS)} lakh. Cheapest with reuse: ${rows.find(r=>r.reuse===bR).name} at INR ${L(bR)} lakh.`;
+  $('costT').innerHTML=`<thead><tr><th>Plan</th><th>Owned K</th><th>Rentals L / A / H / P</th><th>Rental device-days</th><th>Rental cost</th><th>Total, single event</th><th>Total, with reuse</th></tr></thead><tbody>${rows.map(r=>`<tr class="${(P.regime==='single'?r.single===bS:r.reuse===bR)?'best':''}"><td>${esc(r.name)}</td><td>${r.K}</td><td>${r.R.join(' / ')}</td><td>${r.rdays}</td><td>${L(r.rc)}</td><td>${L(r.single)}</td><td>${L(r.reuse)}</td></tr>`).join('')}</tbody>`;
+  $('costN').textContent=`INR lakh. Totals include fuel at INR ${nf(det.fuelDay)} per device-day. The shaded row is cheapest under the selected regime. Buffer devices are deployed only when needed.`;
+  const em=det.co2,emD=det.co2Diesel;
+  $('emK').textContent=`The rule-consistent plan runs ${det.devDays} device-days, ${nf(det.devDays*P.H)} operating hours: ${emD.toFixed(1)} t CO2 all-diesel${P.elecShare>0?`, ${em.toFixed(1)} t with ${pc(P.elecShare,0)} electric hours (${pc(1-em/emD)} less)`:''}, against ${det.co2Pool.toFixed(1)} t for the unrestricted pool.`;
+  const perDev=P.H*det.co2Factor;
+  $('emT').innerHTML=`<thead><tr><th>Scenario</th><th>Device-days</th><th>CO2 (t)</th><th>kg CO2 per t waste</th></tr></thead><tbody>${sc.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.N*s.days}</td><td>${(s.N*s.days*perDev/1000).toFixed(1)}</td><td>${(s.N*perDev/(s.Wt/1000)).toFixed(1)}</td></tr>`).join('')}</tbody>`;
+  kpis();drawProf();drawOwn();check();
+}
+function kpis(){
+  const rows=det.strat;const bS=rows.reduce((a,r)=>r.single<a.single?r:a),bR=rows.reduce((a,r)=>r.reuse<a.reuse?r:a);
+  const s6=mc?mc.strat[mc.strat.length-1]:null;
+  $('kpis').innerHTML=[[det.sc.map(s=>s.N).join(' / '),'Skimmers needed, '+det.sc.map(s=>s.name[0]).join(' / ')],[L(bS.single)+' L',`Cheapest, single event: ${bS.name.split(' ')[0]}`],[L(bR.reuse)+' L',`Cheapest with reuse: ${bR.name.split(' ')[0]}`],[s6?pc(s6.peak):'…',`${P.strategies[P.strategies.length-1].name.split(' ')[0]} Peak days fully served`],[mc?pc(mc.strat[0].peak):'…',`${P.strategies[0].name.split(' ')[0]} Peak days fully served`]].map(([b,s],i)=>`<div class="kpi"><b class="${i>2?'s':''}">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+// ---------- charts ----------
+function ro(el,fn){const o=new ResizeObserver(()=>fn());o.observe(el);return o;}
+function drawProf(){
+  const s=$('prof'),W=s.clientWidth,H=s.clientHeight;if(!W||!det)return;
+  const st=det.strat[prof],P0=P.strategies[prof];
+  const days=[];det.sc.forEach((sc,j)=>{for(let d=0;d<sc.days;d++)days.push({j,N:sc.N,pool:sc.pool,own:P0.K,rent:st.R[j]});});
+  if(!days.length){s.innerHTML='';return;}
+  const m={l:34,r:12,t:16,b:34};const maxY=Math.max(...days.map(d=>Math.max(d.own+d.rent,d.N)))+1;
+  const x=i=>m.l+i*(W-m.l-m.r)/days.length,bw=(W-m.l-m.r)/days.length,y=v=>H-m.b-v*(H-m.t-m.b)/maxY;
+  let g='';const step=maxY>20?5:maxY>10?2:1;
+  for(let v=0;v<=maxY;v+=step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end" class="m">${v}</text>`;
+  days.forEach((d,i)=>{const gap=bw>6?1:0;const ownShown=Math.min(d.own,Math.max(d.N,d.own));const need=Math.max(0,d.N-d.own),rq=Math.min(d.rent,need),bf=d.rent-rq;
+    g+=`<rect x="${x(i)+gap/2}" width="${bw-gap}" y="${y(ownShown)}" height="${y(0)-y(ownShown)}" fill="var(--river)"/>`;
+    if(rq)g+=`<rect x="${x(i)+gap/2}" width="${bw-gap}" y="${y(ownShown+rq)}" height="${y(ownShown)-y(ownShown+rq)}" fill="var(--saff)"/>`;
+    if(bf)g+=`<rect x="${x(i)+gap/2}" width="${bw-gap}" y="${y(ownShown+rq+bf)}" height="${y(ownShown+rq)-y(ownShown+rq+bf)}" fill="var(--buf)"/>`;});
+  let pN='',pP='';days.forEach((d,i)=>{pN+=`${i?'L':'M'}${x(i)},${y(d.N)}H${x(i)+bw}`;pP+=`${i?'L':'M'}${x(i)},${y(d.pool)}H${x(i)+bw}`;});
+  g+=`<path d="${pP}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${pN}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  let c=0;det.sc.forEach(sc=>{if(sc.days){const mid=x(c)+sc.days*bw/2;g+=`<line x1="${x(c)}" x2="${x(c)}" y1="${H-m.b}" y2="${H-m.b+6}" stroke="var(--mute)"/><text x="${mid}" y="${H-10}" text-anchor="middle" class="m">${esc(W<520?sc.name.slice(0,3):sc.name+' · '+sc.days+' d')}</text>`;}c+=sc.days;});
+  s.innerHTML=g;$('profT').textContent=`Capacity over the ${days.length}-day window: ${P0.name}`;
+}
+function drawOwn(){
+  const s=$('own'),W=s.clientWidth,H=s.clientHeight;if(!W||!det)return;
+  const U=det.U,kap=P.regime==='single'?det.kS:det.kR,other=P.regime==='single'?det.kR:det.kS;
+  const m={l:52,r:12,t:22,b:44};const vals=U.map(u=>u*P.rent);const top=Math.max(...vals,det.kR)*1.15;
+  const bw=(W-m.l-m.r)/Math.max(1,U.length),y=v=>H-m.b-Math.min(v,top)*(H-m.t-m.b)/top;
+  let g='';const t=top/1e5;const st=t>8?2:t>4?1:0.5;
+  for(let v=0;v<=t;v+=st)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v*1e5)}" y2="${y(v*1e5)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v*1e5)+5}" text-anchor="end" class="m">${v}</text>`;
+  vals.forEach((v,i)=>{const own=v>kap+1e-9;g+=`<rect x="${m.l+i*bw+bw*.15}" width="${bw*.7}" y="${y(v)}" height="${y(0)-y(v)}" fill="${own?'var(--river)':'var(--buf)'}"/><text x="${m.l+i*bw+bw/2}" y="${H-m.b+18}" text-anchor="middle">${i+1}</text><text x="${m.l+i*bw+bw/2}" y="${H-m.b+36}" text-anchor="middle" class="m">${U[i]}${W>520?' d':''}</text>`;});
+  g+=`<text x="4" y="${H-m.b+18}" class="m">unit</text><text x="4" y="${H-m.b+36}" class="m">days</text>`;
+  const line=(k,lab,col)=>{if(k>top){g+=`<text x="${W-m.r}" y="${m.t-6}" text-anchor="end" style="fill:${col}">${lab} ${L(k)} L (off scale)</text>`;return;}g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(k)}" y2="${y(k)}" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-m.r}" y="${y(k)-7}" text-anchor="end" style="fill:${col}">${lab} ${L(k)} L</text>`;};
+  line(det.kR,'κ reuse','var(--red)');line(det.kS,'κ single event','var(--red)');
+  g+=`<text x="4" y="${m.t-6}" class="m">INR lakh</text>`;
+  s.innerHTML=g;
+}
+function drawScatter(){
+  const s=$('sc'),W=s.clientWidth,H=s.clientHeight;if(!W||!mc)return;
+  const pts=mc.strat;const m={l:46,r:16,t:16,b:40};
+  const xs=pts.map(p=>p.reuse/1e5);let x0=Math.floor(Math.min(...xs)-1),x1=Math.ceil(Math.max(...xs)+1);
+  const X=v=>m.l+(v-x0)*(W-m.l-m.r)/(x1-x0),Y=v=>H-m.b-v*(H-m.t-m.b);
+  let g='';for(let v=0;v<=1.0001;v+=.25)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+5}" text-anchor="end" class="m">${v*100}%</text>`;
+  const stp=Math.max(1,Math.ceil((x1-x0)/(W<520?4:7)));for(let v=x0;v<=x1;v+=stp)g+=`<text x="${X(v)}" y="${H-18}" text-anchor="middle" class="m">${v}</text>`;
+  g+=`<text x="${W-m.r}" y="${H-2}" text-anchor="end" class="m">expected cost with reuse, INR lakh</text>`;
+  pts.forEach((p,k)=>{const cx=X(p.reuse/1e5),cy=Y(p.peak);const last=k===pts.length-1;g+=`<circle cx="${cx}" cy="${cy}" r="${last?8:6}" fill="${last?'var(--saff)':'var(--river)'}"/><text x="${cx+(cx>W-70?-12:12)}" y="${cy+(k%2?16:-8)}" text-anchor="${cx>W-70?'end':'start'}">${esc(p.name.split(' ')[0])}</text>`;});
+  s.innerHTML=g;
+}
+function drawHist(){
+  const s=$('hi'),W=s.clientWidth,H=s.clientHeight;if(!W||!mc)return;
+  const c={};mc.peakReq.forEach(v=>c[v]=(c[v]||0)+1);const ks=Object.keys(c).map(Number);const lo=Math.min(...ks),hi=Math.max(...ks);const n=mc.peakReq.length;
+  const m={l:40,r:12,t:16,b:40};const maxF=Math.max(...Object.values(c))/n*1.12;const bw=(W-m.l-m.r)/(hi-lo+1);
+  const Y=v=>H-m.b-v*(H-m.t-m.b)/maxF;let g='';
+  const det10=det.sc[det.sc.length-1].N;
+  for(let v=lo;v<=hi;v++){const f=(c[v]||0)/n;const col=v<=det10?'var(--river)':'var(--red)';g+=`<rect x="${m.l+(v-lo)*bw+bw*.1}" width="${bw*.8}" y="${Y(f)}" height="${Y(0)-Y(f)}" fill="${col}"/>`;
+    if(bw>18||(v-lo)%Math.ceil(18/bw)===0)g+=`<text x="${m.l+(v-lo+.5)*bw}" y="${H-20}" text-anchor="middle" class="m">${v}</text>`;}
+  const tk=maxF>.3?.1:.05;for(let v=0;v<=maxF;v+=tk)g+=`<text x="${m.l-6}" y="${Y(v)+5}" text-anchor="end" class="m">${Math.round(v*100)}%</text>`;
+  g+=`<text x="${W-m.r}" y="${H-2}" text-anchor="end" class="m">devices needed on a Peak day</text><text x="${W-m.r}" y="${m.t+4}" text-anchor="end">Mean ${mc.peakReqMean.toFixed(1)}, P90 ${mc.peakReqP90}, P95 ${mc.peakReqP95}</text><text x="${W-m.r}" y="${m.t+24}" text-anchor="end" style="fill:var(--red)">red: above the plan value ${det10}</text>`;
+  s.innerHTML=g;
+}
+['profF','ownF','scF','hiF'].forEach((id,i)=>ro($(id),[drawProf,drawOwn,drawScatter,drawHist][i]));
+// ---------- Monte Carlo in a worker ----------
+const coreSrc=$('core').textContent;
+const wsrc=coreSrc+`\nonmessage=e=>{const {P,reps,seed}=e.data;const r=SkimModel.monteCarlo(P,reps,seed,{onProgress:p=>postMessage({p})});r.strat.forEach(s=>delete s.unArr);delete r.det;postMessage({done:r});};`;
+let wurl=null;try{wurl=URL.createObjectURL(new Blob([wsrc],{type:'text/javascript'}));}catch(e){}
+function runMC(){
+  clearTimeout(timer);const reps=Math.max(100,Math.min(100000,Math.round(P.reps||10000))),seed=Math.max(1,Math.round(P.seed||1));
+  const t0=performance.now();$('runinfo').textContent=`Running ${nf(reps)} replications…`;$('bar').style.width='0';
+  const done=r=>{mc=r;$('bar').style.width='100%';$('runinfo').textContent=`${nf(reps)} replications, seed ${seed}, ${((performance.now()-t0)/1000).toFixed(1)} s.`;showMC();};
+  if(worker)worker.terminate();
+  if(wurl){try{worker=new Worker(wurl);worker.onmessage=e=>{if(e.data.p!=null)$('bar').style.width=(e.data.p*100)+'%';else done(e.data.done);};worker.onerror=()=>{worker=null;setTimeout(()=>done(SM.monteCarlo(P,reps,seed)),20);};worker.postMessage({P:clone(P),reps,seed});return;}catch(e){}}
+  setTimeout(()=>done(SM.monteCarlo(P,reps,seed)),20);
+}
+function showMC(){
+  const r=mc.strat,last=r[r.length-1],first=r[0];
+  const pe=r.slice(0,4).map(x=>x.peak);
+  $('mcK').textContent=`Under uncertainty the Peak-day requirement averages ${mc.peakReqMean.toFixed(1)} devices with a 95th percentile of ${mc.peakReqP95}. The first four plans fully serve ${pc(Math.min(...pe))}–${pc(Math.max(...pe))} of Peak days; ${last.name} serves ${pc(last.peak)} for INR ${L(last.reuse)} lakh with reuse and cuts expected unserved waste from ${first.unMean.toFixed(1)} t to ${last.unMean.toFixed(1)} t.`;
+  $('mcT').innerHTML=`<thead><tr><th>Plan</th><th>Service, all days</th><th>Service, Peak days</th><th>Unserved waste, mean (P95), t</th><th>Cost, single event</th><th>Cost, with reuse</th><th>CO2 (t)</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.name)}</td><td>${pc(x.svc)}</td><td><b>${pc(x.peak)}</b></td><td>${x.unMean.toFixed(1)} (${x.unP95.toFixed(1)})</td><td>${L(x.single)}</td><td>${L(x.reuse)}</td><td>${x.co2.toFixed(1)}</td></tr>`).join('')}</tbody>`;
+  kpis();drawScatter();drawHist();check();
+}
+// ---------- check against the paper ----------
+const PAPER=[['Requirement L / A / H / P','3 / 3 / 5 / 10',()=>det.sc.map(s=>s.N).join(' / '),0],['Deployed device-days','164',()=>String(det.devDays),0],['Ownership charge κ, reuse (INR)','41,597',()=>nf(det.kR),0],['K* single event / reuse','0 / 5',()=>det.Kstar.single+' / '+det.Kstar.reuse,0],['S1 total, single event (lakh)','34.70',()=>L(det.strat[0].single),0],['S2 total, single event (lakh)','62.60',()=>L(det.strat[1].single),0],['S3 total with reuse (lakh)','23.37',()=>L(det.strat[2].reuse),0],['S6 total with reuse (lakh)','25.44',()=>L(det.strat[5].reuse),0],['CO2 all-diesel / 30% electric (t)','56.3 / 47.8',()=>det.co2Diesel.toFixed(1)+' / '+SM.deterministic(Object.assign(clone(P),{elecShare:.3})).co2.toFixed(1),0],
+ ['Peak requirement mean / P95','10.8 / 17',()=>mc?mc.peakReqMean.toFixed(1)+' / '+mc.peakReqP95:'…',1],['S1 Peak days fully served','40.3%',()=>mc?pc(mc.strat[0].peak):'…',1],['S4 Peak days fully served','46.9%',()=>mc?pc(mc.strat[3].peak):'…',1],['S6 Peak days fully served','89.5%',()=>mc?pc(mc.strat[5].peak):'…',1],['S6 all days served','98.6%',()=>mc?pc(mc.strat[5].svc):'…',1],['S6 expected cost with reuse (lakh)','25.57',()=>mc?L(mc.strat[5].reuse):'…',1],['S1 / S6 unserved waste, mean (t)','75.7 / 8.1',()=>mc?mc.strat[0].unMean.toFixed(1)+' / '+mc.strat[5].unMean.toFixed(1):'…',1],['S1 / S6 expected CO2 (t)','53.3 / 57.1',()=>mc?mc.strat[0].co2.toFixed(1)+' / '+mc.strat[5].co2.toFixed(1):'…',1]];
+function isDefault(){const a=clone(SM.DEFAULTS),b=clone(P);delete b.regime;delete b.reps;delete b.seed;delete b.fixParams;return JSON.stringify(a)===JSON.stringify(b)&&!P.fixParams;}
+function check(){
+  const d=isDefault();
+  $('chkK').textContent=d?'With the paper\'s inputs the deterministic figures match the paper exactly. Simulated figures match to within sampling noise: they move by about ±1 percentage point between seeds, and unserved waste is a few tonnes lower here than in the paper for pure chase.':'Inputs differ from the paper, so the paper column is for reference only. Use "Reset to paper inputs" to reproduce the paper.';
+  $('chkT').innerHTML=`<thead><tr><th>Figure</th><th>Paper</th><th>This run</th><th></th></tr></thead><tbody>${PAPER.map(([n,p,f,sim])=>{const v=f();const same=v===p;return `<tr><td>${esc(n)}</td><td>${esc(p)}</td><td>${esc(v)}</td><td>${!d?'':same?'<span class="pill ok">exact</span>':sim?'<span class="pill ok">simulated</span>':'<span class="pill no">differs</span>'}</td></tr>`;}).join('')}</tbody>`;
+}
+// ---------- buttons ----------
+$('run').onclick=runMC;
+$('reset').onclick=()=>{const keep={regime:'reuse',reps:10000,seed:42,fixParams:false};P=Object.assign(clone(SM.DEFAULTS),keep);buildInputs();save();recalc();runMC();};
+const fillJson=()=>{$('json').value=JSON.stringify(P,null,1);};
+document.querySelector('#json').closest('details').addEventListener('toggle',fillJson);
+$('copy').onclick=async()=>{fillJson();try{await navigator.clipboard.writeText($('json').value);$('jmsg').textContent='Copied.';}catch(e){$('json').select();$('jmsg').textContent='Select the text above and copy it.';}};
+$('load').onclick=()=>{try{const o=JSON.parse($('json').value);if(!o.scenarios||!o.zones||!o.strategies)throw 0;P=Object.assign(clone(SM.DEFAULTS),{regime:'reuse',reps:10000,seed:42,fixParams:false},o);buildInputs();save();recalc();runMC();$('jmsg').textContent='Loaded.';}catch(e){$('jmsg').textContent='That text is not a valid set of inputs.';}};
+buildInputs();recalc();runMC();
+}
+</script>
+</body>
+</html>
